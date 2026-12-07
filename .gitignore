@@ -1,0 +1,16 @@
+node_modules/
+.next/
+out/
+.env*
+!.env.example
+*.tsbuildinfo
+.npm-cache/
+coverage/
+test-results/
+playwright-report/
+public/sw.js
+.DS_Store
+
+# Personal reference media: upstream ownership and redistribution rights unverified
+public/animations/personal/
+public/posters/personal/
