@@ -1,67 +1,17 @@
-# Optional Supabase synchronization
+# Optional Supabase cloud backup
 
-FitTrack runs entirely on IndexedDB. The shipped application does not initialize a Supabase client, require environment variables, authenticate users, or send fitness data to a server. The Settings screen reports cloud synchronization as off.
+FitTrack works without an account. An optional manual backup can copy workout data to your own Supabase project and restore it on another device. This is not automatic synchronization: backup replaces the cloud copy and restore replaces the local workout data. Back up local data first and choose the newest copy carefully. Pelvic floor sessions, active guides and the relaxation-only preference remain local; free-text notes are uploaded and should be reviewed before backup.
 
-`src/lib/sync/index.ts` defines a future adapter boundary. This is architecture preparation, not a working synchronization feature.
+## Setup
 
-## Before implementing synchronization
+1. Create a Supabase project and run `supabase/fittrack_backups.sql` in its SQL Editor. The SQL enables row-level security and restricts access to the authenticated owner. Verify policies using two separate test accounts before real use.
+2. In project API settings find the project URL and **publishable** key (or the legacy anon key). Never use a secret or service-role key in the browser.
+3. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `.env.local` for local development and the hosting provider's environment settings for deployment; restart or rebuild after changing them. These public values are embedded in browser code.
+4. In Authentication → URL Configuration, set the production Site URL and add the exact `/settings` redirect for each origin you use, including `http://localhost:3000/settings` for local development. Ensure email sign-in is enabled. Supabase email has rate limits and production email may require a custom provider.
+5. Open Settings, request a sign-in link, open it on the same device, select Connect account, and explicitly choose Back up this device. On a second device sign in to the same account and choose Restore from cloud.
 
-1. Add an explicit consent screen, optional authentication, a disconnect action and server-side account deletion.
-2. Keep local workout logging independent of network availability. Synchronization must queue after successful local writes.
-3. Give pelvic floor records a separate, default-off consent. Never send them as an incidental part of another entity or backup.
-4. Create migrations and row-level security policies before adding credentials. Expose only the project's publishable key to the browser. Never put service-role secrets in `NEXT_PUBLIC_*` variables.
-5. Validate server payloads and enforce record ownership, size limits and optimistic revisions in Next.js route handlers or secure Supabase RPCs.
-6. Define a conflict UI for independently edited routines. Completed workout snapshots should be immutable; never silently rewrite historical workouts.
+Signing out does not delete the cloud backup. Delete the user's record through the Supabase dashboard if needed. Keep independent JSON exports; a single cloud snapshot is not version history. Data in free-text notes may contain sensitive information and is included in backups. Do not upload animation media without suitable rights.
 
-## Example PostgreSQL starting point
+## Limitations
 
-This migration is a proposed storage contract. It is not executed by this application. Review it for your deployment and add application-specific validation before use.
-
-```sql
-create table public.fitness_sync_documents (
-  owner_id uuid not null references auth.users(id) on delete cascade,
-  local_id text not null,
-  kind text not null check (kind in (
-    'profile','settings','exercise','animation','routine','session',
-    'measurement','mobility-routine','mobility-session',
-    'recovery-session','pelvic-session','schedule'
-  )),
-  revision bigint not null default 1 check (revision > 0),
-  payload jsonb not null,
-  updated_at timestamptz not null default now(),
-  deleted_at timestamptz,
-  primary key (owner_id, kind, local_id)
-);
-
-alter table public.fitness_sync_documents enable row level security;
-
-create policy "Owners read their own fitness documents"
-  on public.fitness_sync_documents for select to authenticated
-  using ((select auth.uid()) = owner_id);
-
-create policy "Owners create their own fitness documents"
-  on public.fitness_sync_documents for insert to authenticated
-  with check ((select auth.uid()) = owner_id);
-
-create policy "Owners update their own fitness documents"
-  on public.fitness_sync_documents for update to authenticated
-  using ((select auth.uid()) = owner_id)
-  with check ((select auth.uid()) = owner_id);
-
-create policy "Owners delete their own fitness documents"
-  on public.fitness_sync_documents for delete to authenticated
-  using ((select auth.uid()) = owner_id);
-
-create index fitness_sync_documents_owner_updated
-  on public.fitness_sync_documents (owner_id, updated_at, local_id);
-```
-
-Use a transactional RPC for compare-and-swap writes (`expected_revision`), server-authoritative revision increments, update timestamps, and soft-delete tombstones. Do not rely on client clocks for conflict resolution. Use a stable server cursor rather than timestamps alone when paginating changes. A server-side session validator must reject mutation of already completed session payloads.
-
-Animation rights are a separate concern: cloud access does not authorize redistribution, persistent caching, or media uploads. Sync reviewed animation identifiers and metadata only when licensed, and serve licensed bytes through the provider's approved delivery mechanism.
-
-## Future environment variables
-
-A future opt-in implementation may use `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. No variables are read today. Keep all server-only secrets in the host's encrypted environment settings and out of source control.
-
-Test two users against the database and verify that each is unable to read, update or delete the other's records. Test offline edits, duplicate retries, concurrent revisions, consent revocation, and account deletion before enabling the feature.
+There is no automatic sync, conflict resolution, account deletion UI, or protection against two devices overwriting the same cloud backup. A free Supabase project may pause after inactivity. Offline workouts continue locally and require an explicit backup after reconnection. Cloud behavior must be tested against a configured real project before relying on it.

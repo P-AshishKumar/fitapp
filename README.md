@@ -92,7 +92,7 @@ A compatible Node host can also run `npm run build` followed by `npm start` behi
 
 ## Optional Supabase
 
-Cloud sync is **not enabled or implemented as a live service**. [Supabase architecture notes](docs/SUPABASE.md) include an adapter boundary, proposed PostgreSQL/RLS schema and consent/conflict requirements for a future integration. The app functions without Supabase credentials.
+Optional manual cloud backup is available after configuring a Supabase project. Automatic synchronization and conflict merging are not implemented. See [Supabase setup](docs/SUPABASE.md). The app functions without Supabase credentials.
 
 ## Known platform and content limits
 

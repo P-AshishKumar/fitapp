@@ -13,6 +13,7 @@ import { createSession, saveSession } from "@/features/workouts/service";
 import { downloadAnimation } from "@/lib/storage/animation-cache";
 import { routines } from "@/data/routines";
 import { exercises, animations } from "@/data/exercises";
+import { prepareCloudBackup, mergeLocalPelvic } from "@/lib/sync/cloud-backup";
 let database: FitDB;
 beforeEach(async () => {
   database = new FitDB(`backup-test-${crypto.randomUUID()}`);
@@ -36,6 +37,18 @@ async function completedWorkout() {
   return s;
 }
 describe("private backup and restore", () => {
+  it("keeps pelvic floor history and preference local when backing up and restoring", async () => {
+    const now = new Date().toISOString();
+    await database.pelvicSessions.put({ id: "private", createdAt: now, updatedAt: now, duration: 60, contractions: 3, relaxationOnly: true });
+    await database.settings.update("settings", { relaxationOnly: true });
+    const local = await createBackup(database);
+    const cloud = prepareCloudBackup(local);
+    expect(cloud.data.pelvicSessions).toEqual([]);
+    expect(cloud.data.settings[0].relaxationOnly).toBe(false);
+    const merged = mergeLocalPelvic(cloud, local);
+    expect(merged.data.pelvicSessions).toEqual(local.data.pelvicSessions);
+    expect(merged.data.settings[0].relaxationOnly).toBe(true);
+  });
   it("exports the seeded catalog with empty personal history", async () => {
     const b = await createBackup(database);
     expect(b.version).toBe(2);

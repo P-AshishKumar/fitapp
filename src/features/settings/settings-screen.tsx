@@ -10,7 +10,6 @@ import {
   HardDrive,
   Trash2,
   CheckCircle2,
-  CloudOff,
   Volume2,
   Smartphone,
 } from "lucide-react";
@@ -45,6 +44,7 @@ import {
   downloadAnimation,
 } from "@/lib/storage/animation-cache";
 import type { UserSettings } from "@/types";
+import { CloudBackup } from "./cloud-backup";
 const settingsSchema = z.object({
   unit: z.enum(["kg", "lb"]),
   theme: z.enum(["dark", "light"]),
@@ -297,7 +297,7 @@ export function SettingsScreen() {
               </h2>
             </div>
             <p className="text-sm leading-relaxed text-muted">
-              Everything stays in this browser on this device. Fitness,
+              By default data stays in this browser on this device. Fitness,
               bodyweight and pelvic floor history are included in your private
               backup. Export regularly; clearing browser storage can remove your
               data.
@@ -345,17 +345,7 @@ export function SettingsScreen() {
               sets, including warm-ups.
             </p>
           </Card>
-          <Card className="p-6">
-            <div className="flex items-center gap-3">
-              <CloudOff className="text-muted" />
-              <h2 className="text-xl font-semibold">Cloud sync</h2>
-              <Badge>Off</Badge>
-            </div>
-            <p className="mt-3 text-sm text-muted">
-              No fitness information is transmitted. Optional Supabase setup is
-              documented for a future, explicit opt-in integration.
-            </p>
-          </Card>
+          <CloudBackup />
         </div>
       </div>
       <Card className="p-6">
