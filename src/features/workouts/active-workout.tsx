@@ -441,7 +441,7 @@ function ActiveSession({ session }: { session: WorkoutSession }) {
           {completedExercises}/{session.exercises.length} exercises
         </span>
       </div>
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_280px]">
+      <div className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_280px]">
         <div className="min-w-0 space-y-5">
           <div className="flex gap-2 flex-wrap">
             <Button variant="secondary" onClick={() => setGuide("warmup")}>
@@ -465,6 +465,27 @@ function ActiveSession({ session }: { session: WorkoutSession }) {
               <option value="lb">lb</option>
             </Select>
           </div>
+          {routineGuide && (
+            <Card className="p-4 sm:p-6" data-testid="workout-guide">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-xl font-semibold">{guide === "warmup" ? "Warm-up guide" : "Cooldown guide"}</h2>
+                <Button variant="ghost" size="sm" onClick={() => setGuide(null)}>Close guide</Button>
+              </div>
+              <GuidedRoutine
+                key={routineGuide.id}
+                routine={routineGuide}
+                record="none"
+                onClose={() => setGuide(null)}
+                onComplete={async () => {
+                  await app.mutateSession(session.id, (s) => {
+                    if (guide === "warmup") s.warmupComplete = true;
+                    else s.cooldownComplete = true;
+                  });
+                  setGuide(null);
+                }}
+              />
+            </Card>
+          )}
           <Card className="overflow-hidden">
             <div className="p-5 flex justify-between items-start gap-3">
               <div>
@@ -724,7 +745,7 @@ function ActiveSession({ session }: { session: WorkoutSession }) {
               </Button>
             </Card>
           )}
-          <div className="flex justify-between">
+          <div className="flex flex-wrap justify-between gap-2">
             <Button
               variant="secondary"
               disabled={current === 0}
@@ -766,7 +787,7 @@ function ActiveSession({ session }: { session: WorkoutSession }) {
             Discard workout
           </Button>
         </div>
-        <aside className="space-y-3">
+        <aside className="min-w-0 space-y-3">
           <h2 className="text-sm font-semibold mb-3">Your workout</h2>
           {session.exercises.map((e, i) => (
             <Card
@@ -977,29 +998,6 @@ function ActiveSession({ session }: { session: WorkoutSession }) {
         >
           {adding ? "Add to workout" : "Use exercise"}
         </Button>
-      </Modal>
-      <Modal
-        open={!!guide}
-        onOpenChange={(open) => {
-          if (!open) setGuide(null);
-        }}
-        title={guide === "warmup" ? "Warm-up guide" : "Cooldown guide"}
-      >
-        {routineGuide && (
-          <GuidedRoutine
-            key={routineGuide.id}
-            routine={routineGuide}
-            record="none"
-            onClose={() => setGuide(null)}
-            onComplete={async () => {
-              await app.mutateSession(session.id, (s) => {
-                if (guide === "warmup") s.warmupComplete = true;
-                else s.cooldownComplete = true;
-              });
-              setGuide(null);
-            }}
-          />
-        )}
       </Modal>
       <Modal
         open={finish}

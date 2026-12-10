@@ -247,6 +247,7 @@ textarea {
 }
 .app-main {
   margin-left: var(--sidebar);
+  min-width: 0;
   min-height: 100vh;
   padding: 0 42px 50px;
 }
@@ -286,6 +287,7 @@ textarea {
 }
 .page-container {
   max-width: 1440px;
+  min-width: 0;
   margin: 0 auto;
 }
 .page-header {
@@ -1790,6 +1792,12 @@ textarea {
   right: 24px;
   max-width: calc(100vw - 30px);
 }
+.rest-finished {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
 .set-table {
   min-width: 490px;
 }
@@ -1818,19 +1826,20 @@ textarea {
     gap: 7px;
     padding: 9px;
     flex-wrap: wrap;
-    justify-content: center;
+    justify-content: space-between;
   }
-  .rest-timer > div:last-child {
+  .rest-timer > div:nth-child(3) {
     gap: 0;
   }
   .rest-timer .button-sm {
     padding: 7px 8px;
-    min-width: 37px;
+    min-width: 44px;
+    min-height: 44px;
   }
   .rest-timer .button-icon {
-    width: 36px;
-    min-width: 36px;
-    height: 40px;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
   }
   .rest-timer > div:first-child {
     width: 44px;
@@ -1839,12 +1848,16 @@ textarea {
   .rest-timer > div:nth-child(2) {
     min-width: 70px;
   }
+  .rest-timer .rest-enable-vibration {
+    width: 100%;
+  }
   .set-table {
     min-width: 490px;
   }
 }
 .set-table-wrap {
   overflow-x: auto;
+  min-width: 0;
   max-width: 100%;
   overscroll-behavior-x: contain;
 }

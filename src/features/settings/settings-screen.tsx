@@ -44,6 +44,7 @@ import {
   downloadAnimation,
 } from "@/lib/storage/animation-cache";
 import type { UserSettings } from "@/types";
+import { feedback, primeAudio } from "@/lib/feedback";
 import { CloudBackup } from "./cloud-backup";
 const settingsSchema = z.object({
   unit: z.enum(["kg", "lb"]),
@@ -266,6 +267,20 @@ export function SettingsScreen() {
                 {...form.register("vibration")}
               />
             </Toggle>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  primeAudio();
+                  feedback({ vibration: true, sound: form.getValues("sound") });
+                  toast("Test sent. If you felt it, enable vibration above and save preferences.");
+                }}
+              >
+                Test vibration
+              </Button>
+              <p className="text-xs text-muted">Works only if your browser and phone allow vibration.</p>
+            </div>
             <Toggle
               label="Relaxation-only pelvic floor"
               description="Make gentle breathing and relaxation your default."
@@ -284,8 +299,9 @@ export function SettingsScreen() {
             </Button>
           </form>
           <p className="mt-4 text-xs text-muted">
-            Background sound and vibration depend on browser support and may be
-            suspended when the app is closed.
+            Keep FitTrack open and visible for timer cues. Browsers may pause
+            timers and block vibration when the screen is locked, another app is
+            open, or FitTrack is closed.
           </p>
         </Card>
         <div className="space-y-6">

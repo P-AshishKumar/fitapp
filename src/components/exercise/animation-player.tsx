@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Download, Maximize2, Pause, Play, VideoOff } from "lucide-react";
+import { VideoOff } from "lucide-react";
 import { useApp } from "@/stores/app";
 import type { Exercise } from "@/types";
 import {
@@ -8,8 +8,7 @@ import {
   resolveAnimation,
   safeMediaUrl,
 } from "@/lib/animations/providers";
-import { Button, Badge } from "@/components/ui";
-import { downloadAnimation } from "@/lib/storage/animation-cache";
+import { Badge } from "@/components/ui";
 import personalGifs from "@/lib/animations/personal-gifs.json";
 export function AnimationPlayer({
   exercise,
@@ -18,16 +17,23 @@ export function AnimationPlayer({
   exercise: Exercise;
   compact?: boolean;
 }) {
-  const ref = useRef<HTMLVideoElement>(null),
-    container = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(true),
-    [speed, setSpeed] = useState(1),
-    [failed, setFailed] = useState(false),
-    [busy, setBusy] = useState(false);
+    [failed, setFailed] = useState(false);
   const app = useApp();
   const animation = resolveAnimation(exercise.id, app.animations);
   const personal = Object.hasOwn(personalGifs, exercise.id);
   const available = (personal || playableAnimation(animation)) && !failed;
+  const generatedWarmups = [
+    "walking", "arm-circles", "wall-slides", "scapular-push-up",
+    "band-pull-apart", "scapular-pull-up", "wrist-rotation",
+    "ankle-mobility", "external-rotation", "hip-hinge", "bodyweight-squat", "bird-dog", "adductor-rockback", "thoracic-rotation", "leg-swing", "hip-90",
+  ];
+  const generatedPoster = exercise.id === "rowing"
+    ? "/posters/rowing-generated.png"
+    : generatedWarmups.includes(exercise.id)
+      ? `/posters/warmups/${exercise.id}.png`
+      : undefined;
   const videoSrc = personal ? `/animations/personal/${exercise.id}.mp4` : safeMediaUrl(animation?.mp4);
   const posterSrc = personal ? `/posters/personal/${exercise.id}.jpg` : safeMediaUrl(animation?.poster);
   useEffect(() => {
@@ -37,13 +43,12 @@ export function AnimationPlayer({
   useEffect(() => {
     const video = ref.current;
     if (!video) return;
-    video.playbackRate = speed;
     if (playing) video.play().catch(() => setPlaying(false));
     else video.pause();
-  }, [playing, speed, exercise.id, available]);
+  }, [playing, exercise.id, available]);
   return (
+    <div>
     <div
-      ref={container}
       className={`animation-player relative overflow-hidden rounded-2xl border border-border bg-[#191b18] ${compact ? "aspect-[16/10]" : "aspect-video"}`}
     >
       {available ? (
@@ -66,6 +71,14 @@ export function AnimationPlayer({
             <source src={videoSrc} type="video/mp4" />
           )}
         </video>
+      ) : generatedPoster ? (
+        <img
+          src={generatedPoster}
+          alt={`Illustration of ${exercise.name}`}
+          className="h-full w-full object-contain"
+          width="1672"
+          height="941"
+        />
       ) : (
         <div
           className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-5 text-center"
@@ -101,66 +114,11 @@ export function AnimationPlayer({
           </div>
         </div>
       )}
-      {available && !compact && (
-        <div className="absolute bottom-3 left-3 right-3 flex items-center gap-2 rounded-xl bg-black/75 p-2">
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={playing ? "Pause demonstration" : "Play demonstration"}
-            onClick={() => setPlaying(!playing)}
-          >
-            {playing ? <Pause size={18} /> : <Play size={18} />}
-          </Button>
-          {[0.5, 1, 1.5].map((s) => (
-            <Button
-              key={s}
-              size="sm"
-              variant={speed === s ? "default" : "ghost"}
-              onClick={() => setSpeed(s)}
-              aria-label={`Playback speed ${s}×`}
-            >
-              {s}×
-            </Button>
-          ))}
-          <span className="flex-1" />
-          {!personal && animation?.offlineAllowed && (
-            <Button
-              variant="ghost"
-              size="icon"
-              disabled={busy}
-              aria-label="Download animation for offline use"
-              onClick={() => {
-                setBusy(true);
-                void app
-                  .run(async () => {
-                    await downloadAnimation(animation);
-                    app.toast("Animation saved for offline use.");
-                  })
-                  .finally(() => setBusy(false));
-              }}
-            >
-              <Download size={18} />
-            </Button>
-          )}
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Full-screen demonstration"
-            onClick={() =>
-              void container.current
-                ?.requestFullscreen?.()
-                .catch(() =>
-                  app.toast("Full screen is unavailable in this browser."),
-                )
-            }
-          >
-            <Maximize2 size={18} />
-          </Button>
-        </div>
-      )}
-      {available && personal && !compact && <p className="absolute top-2 left-3 rounded bg-black/75 p-1 text-xs text-white">Personal reference · rights unverified</p>}
+    </div>
+      {available && personal && !compact && <p className="mt-2 text-xs text-muted">Personal reference · rights unverified</p>}
+      {!available && generatedPoster && <p className="mt-2 text-xs text-muted">AI-generated illustration · follow the written instructions for movement.</p>}
       {available && !personal && animation?.attribution && !compact && (
-        <p className="absolute top-2 left-3 text-xs text-white/70">
+        <p className="mt-2 text-xs text-muted">
           {animation.attribution}
         </p>
       )}

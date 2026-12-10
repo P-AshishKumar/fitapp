@@ -14,7 +14,11 @@ export function feedback(settings: Pick<UserSettings, "sound" | "vibration">) {
     typeof navigator !== "undefined" &&
     "vibrate" in navigator
   )
-    navigator.vibrate([100, 50, 100]);
+    try {
+      navigator.vibrate([300, 150, 300, 150, 500]);
+    } catch {
+      /* Vibration is optional and may be blocked by the browser. */
+    }
   if (settings.sound) {
     try {
       primeAudio();

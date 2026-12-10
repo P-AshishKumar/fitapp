@@ -1,6 +1,6 @@
 "use client";
-import { useEffect, useRef } from "react";
-import { Pause, Play, SkipForward, Timer } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Pause, Play, SkipForward, Timer, Vibrate } from "lucide-react";
 import { useApp } from "@/stores/app";
 import { useNow } from "@/hooks/use-now";
 import { timerRemaining } from "@/lib/calculations";
@@ -8,9 +8,10 @@ import { clock } from "@/lib/utils";
 import { feedback } from "@/lib/feedback";
 import { Button } from "@/components/ui";
 export function RestTimer() {
-  const { timer, editTimer, settings, run } = useApp();
+  const { timer, editTimer, settings, setSettings, run, toast } = useApp();
   const now = useNow(),
     notified = useRef("");
+  const [completedTimer, setCompletedTimer] = useState("");
   const remaining = timer ? timerRemaining(timer, now) : 0;
   useEffect(() => {
     if (
@@ -19,11 +20,23 @@ export function RestTimer() {
       notified.current !== timer.updatedAt
     ) {
       notified.current = timer.updatedAt;
-      feedback(settings);
+      if (timer.duration > 0) {
+        feedback(settings);
+        setCompletedTimer(timer.createdAt);
+      }
       void run(() => editTimer("skip"));
     }
-  }, [timer, remaining, settings, run, editTimer]);
-  if (!timer || timer.status === "done") return null;
+  }, [timer, remaining, settings, run, editTimer, toast]);
+  if (!timer) return null;
+  if (timer.status === "done") {
+    if (completedTimer !== timer.createdAt) return null;
+    return (
+      <aside className="rest-timer rest-finished fixed z-40 rounded-2xl border border-primary/30 bg-card p-3 shadow-2xl" role="alert">
+        <span><strong>Rest complete</strong><br /><span className="text-sm text-muted">Ready for your next set.</span></span>
+        <Button size="sm" variant="secondary" onClick={() => setCompletedTimer("")}>Dismiss</Button>
+      </aside>
+    );
+  }
   const fraction = Math.min(1, remaining / Math.max(1, timer.duration));
   return (
     <aside
@@ -114,6 +127,22 @@ export function RestTimer() {
           <SkipForward size={18} />
         </Button>
       </div>
+      {!settings.vibration && (
+        <Button
+          className="rest-enable-vibration"
+          size="sm"
+          variant="secondary"
+          onClick={() => {
+            feedback({ sound: false, vibration: true });
+            void run(async () => {
+              await setSettings({ vibration: true });
+              toast("Vibration enabled. Keep FitTrack visible for timer cues.");
+            });
+          }}
+        >
+          <Vibrate size={16} /> Enable vibration
+        </Button>
+      )}
     </aside>
   );
 }
